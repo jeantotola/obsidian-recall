@@ -126,7 +126,7 @@ A `{CLAUDE: ...}` can also go into a page, written in Obsidian, for the next `/m
 | `integrate: queue N concepts` | `/integrate`, after the review question |
 | `quiz: 17/20` | `/quiz`, at the end, with the typos you approved; other corrections get a commit of their own |
 | `promote: N concepts` | `/promote` |
-| `maintenance: N pages verified` | `/maintenance` (with `, M stale seals removed` when it removed seals; with nothing to change it makes no commit) |
+| `maintenance: N pages verified` | `/maintenance` (with `, M stale seals removed` when it removed seals and `, K seals completed` when it completed seals from before 0.26.0; with nothing to change it makes no commit) |
 | `maintenance: index N pages` | `/maintenance`, after you approve each batch of new or edited pages (with `, folder map`, `, fix index links` or `, queue M concepts` when it holds them) |
 | `setup: initialize Recall` | `/setup` |
 | `config: new_per_day 5 -> 10` | `/config`, when a value changes |
@@ -173,7 +173,7 @@ Each batch of 20 pages is decided before the next one is audited, and you choose
 | `srs.py audit-batch ["<page>" ...]` | The next batch to audit, or the batch for the pages given |
 | `srs.py index-batch` | Index entries without their page, and the next pages to index |
 | `srs.py index-skip "<page>" ...` | Records pages with nothing to index, so they stay out of the batch until they change |
-| `srs.py prune-seals` | Moves the seals of renamed pages; removes the seals and flags left by deleted or excluded pages, the flags of concepts that left the index and the open questions of pages that changed |
+| `srs.py prune-seals` | Moves the seals of renamed pages; removes the seals and flags left by deleted or excluded pages, the flags of concepts that left the index and the open questions of pages that changed; completes the seals from before 0.26.0 with the hash of their sealed text |
 
 Flags only show up in the `/maintenance` report and change nothing else. Each stays until its page is fixed and unflagged.
 

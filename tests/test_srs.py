@@ -1979,6 +1979,31 @@ class SealTest(VaultCase):
         self.write("Math/Bayes.md", self.PAGE.replace("Line 3", "Line three"))
         self.assertEqual(self.unverified(), ["Math/Bayes.md"])
 
+    def test_maintenance_completes_a_legacy_seal_for_the_welcome(self):
+        self.srs("end")
+        self.write("Math/Bayes.md", self.PAGE.replace("# Bayes\n", "# Bayes\nSee [[Old name|the prior]].\n"))
+        self.srs("begin", "maintenance")  # commits the manual edit, so git has the sealed text
+        self.srs("verify", "Bayes")
+        self.srs("commit", "-m", "maintenance: 1 page verified")
+        self.make_legacy()
+        # Obsidian renamed the linked page: the reader sees the same text
+        self.write("Math/Bayes.md", self.PAGE.replace("# Bayes\n", "# Bayes\nSee [[New name|the prior]].\n"))
+
+        def welcome_sees_a_change():
+            v = srs.Vault(root=self.vault, config=srs.load_config(self.vault), today=D("2026-01-10"))
+            idx, _ = srs.load_index(v)
+            return not srs.seal_ok(v, srs.load_verified(v), idx.page_by_path("Math/Bayes.md"), use_git=False)
+
+        self.assertEqual(self.unverified(), [])  # git shows the sealed text: the seal holds
+        self.assertTrue(welcome_sees_a_change())  # without git, only the blob, which changed
+        out = self.srs("prune-seals").stdout
+        self.assertIn("Completed 2 seals from before 0.26.0 with the hash of the sealed text: "
+                      "Math/Bayes.md, Math/Eigendecomposition.md", out)
+        self.assertFalse(welcome_sees_a_change())
+        self.assertEqual(self.srs("prune-seals").stdout.strip(), "Removed 0 stale seals: -")  # once
+        self.write("Math/Bayes.md", self.PAGE.replace("Line 3", "Line three"))
+        self.assertTrue(welcome_sees_a_change())
+
     def test_the_batch_shows_only_what_changed(self):
         self.write("Math/Bayes.md", self.PAGE.replace("Line 3 of", "Line three of").replace(
             "Line 5 of the page says one thing about the theorem.\n", ""))

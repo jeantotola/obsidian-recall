@@ -789,6 +789,18 @@ def same_entry(record: dict, page: IndexPage, old_path=None) -> bool:
                                                 concepts=page.concepts).entry_hash() for x in links)
 
 
+def complete_seal(v: Vault, record: dict) -> bool:
+    """Add the hash of the sealed text to a seal from before 0.26.0, from the sealed version in
+    git. What the seal means doesn't change: only the welcome can now tell without git."""
+    if record.get("text"):
+        return False
+    old = sealed_bytes(v, record)
+    if old is None:
+        return False
+    record["text"] = text_hash(old)
+    return True
+
+
 def seal_ok(v: Vault, verified: dict, page: IndexPage, use_git: bool = True) -> bool:
     record = verified.get(page.path or "")
     if not record or page.status != "ok" or not same_entry(record, page):
@@ -3251,11 +3263,17 @@ def cmd_prune_seals(args):
         if rel in state["open"]:
             state["open"][page.path] = state["open"].pop(rel)
         moved.append(f"{rel} -> {page.path}")
-    if gone:
+    # A seal from before 0.26.0 has no hash of its text, so the welcome, which reads no git,
+    # counts every edit to its page as a change, even a link target Obsidian rewrote.
+    completed = sorted(rel for rel, record in verified.items() if complete_seal(v, record))
+    if gone or completed:
         write_json(v.srs / "verified.json", verified)
         touch(v, f"{SRS_DIR}/verified.json")
     if moved:
         print(f"Moved {plural(len(moved), 'seal')} of renamed pages: {', '.join(moved)}")
+    if completed:
+        print(f"Completed {plural(len(completed), 'seal')} from before 0.26.0 with the hash of the sealed text: "
+              + ", ".join(completed))
     print(f"Removed {plural(len(stale), 'stale seal')}: {', '.join(stale) or '-'}")
     # Flags go stale the same way: a renamed page leaves its thin flag on the old path.
     flags = stale_flags(v, state, idx)
